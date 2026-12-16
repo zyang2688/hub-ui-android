@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FAF9F5</color>
+    <color name="card">#FFFFFF</color>
+    <color name="fg">#141413</color>
+    <color name="muted">#73726C</color>
+    <color name="line">#E8E6DC</color>
+    <color name="accent">#D97757</color>
+    <style name="Theme.Hub" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+</resources>

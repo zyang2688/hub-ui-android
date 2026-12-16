@@ -1,0 +1,14 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.DS_Store
+# 编译出来的，见 build.sh
+app/libs/
+# 自己机器上的设置和要扫描的词
+env.sh
+.scan-words
+# 签名密钥绝不能进来
+*.jks
+*.keystore
+signing.properties

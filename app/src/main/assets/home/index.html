@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hub UI</title>
+<style>
+  :root { color-scheme: light dark; --bg: #faf9f5; --fg: #141413; --muted: #73726c; --line: #e8e6dc; --card: #ffffff; --soft: #f0eee6; --accent: #d97757; --accent-text: #a84f31; --ok: #4f8a4c; --bad: #b4432b; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #262624; --fg: #f5f4ee; --muted: #a6a39a; --line: #3a3936; --card: #30302e; --soft: #1f1e1d; --accent-text: #eb9a7f; --ok: #86b982; --bad: #e0826b; } }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; user-select: none; overflow-wrap: anywhere; }
+  button, input { font: inherit; color: inherit; }
+  button { border: 0; background: none; padding: 0; text-align: left; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  main { max-width: 720px; margin: 0 auto; padding: 18px 16px 40px; }
+  header { display: flex; align-items: center; gap: 12px; margin: 0 2px 16px; }
+  h1 { font: 600 27px/1.2 Georgia, "Noto Serif", "Noto Serif CJK SC", serif; margin: 0; flex: 1; }
+  h2 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 26px 4px 9px; }
+  .status { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 4px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--ok); } .dot.bad { background: var(--bad); }
+  .dot.wait { background: var(--accent); animation: beat 1.2s ease-in-out infinite; }
+  @keyframes beat { 50% { opacity: .3; } }
+  @media (prefers-reduced-motion: reduce) { .dot.wait { animation: none; } }
+  .field { width: 100%; height: 46px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); padding: 0 15px; user-select: text; }
+  .field::placeholder { color: var(--muted); opacity: 1; }
+  .notice { margin: 14px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--soft); color: var(--muted); font-size: 13.5px; }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 14px -16px 0; padding: 0 16px; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; display: flex; align-items: center; max-width: 220px; height: 42px; border-radius: 21px; border: 1px solid var(--line); background: var(--card); }
+  .tab .go { min-width: 0; height: 100%; padding: 0 2px 0 15px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tab .x { flex: none; width: 38px; height: 100%; color: var(--muted); text-align: center; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .pin { display: flex; align-items: center; gap: 11px; min-height: 64px; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); }
+  .pin:active, .row:active { background: var(--soft); }
+  .pin b { font-weight: 500; font-size: 15px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pin.down { opacity: .55; }
+  .pin, .row { position: relative; -webkit-touch-callout: none; }
+  .star { flex: none; margin-left: auto; color: var(--accent); font-size: 15px; line-height: 1; }
+  .update { display: flex; align-items: center; gap: 12px; } .update span { flex: 1; } .update button { flex: none; height: 38px; padding: 0 16px; border-radius: 19px; background: var(--accent); color: #fff; font-weight: 500; }
+  .icon { flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--soft); display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--accent-text); overflow: hidden; }
+  .icon img { width: 24px; height: 24px; object-fit: contain; }
+  .list { border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 9px 14px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row .text { flex: 1; min-width: 0; }
+  .row .name { display: block; line-height: 1.35; }
+  .row .sub { display: block; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+  .row .port { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .machine { display: flex; align-items: center; gap: 7px; }
+  .foot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 30px; }
+  .quiet { min-height: 42px; padding: 0 16px; border-radius: 21px; border: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .main { width: 100%; height: 50px; border-radius: 16px; background: var(--accent); color: #fff; font-weight: 600; text-align: center; margin-top: 22px; }
+  #connect.quiet { margin-top: 22px; }
+  .main:disabled { opacity: .5; }
+  label { display: block; font-size: 14px; font-weight: 500; margin: 18px 2px 7px; }
+  .hint { font-size: 13px; color: var(--muted); margin: 7px 2px 0; }
+  .error { color: var(--bad); font-size: 14px; margin: 14px 2px 0; }
+  code { font: 12.5px/1.5 ui-monospace, monospace; user-select: text; }
+</style>
+</head>
+<body>
+<main id="setup" hidden>
+  <header><h1 id="setup-title">连接你的 tailnet</h1></header>
+  <div class="hint">App 自己加入 tailnet，不占用系统 VPN，可以和代理软件同时开着。</div>
+  <label for="key">登录密钥（可以不填）</label>
+  <input class="field" id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="不填就用网页登录">
+  <div class="hint">在 Tailscale 管理页面的 Settings → Keys 里生成。只用这一次，App 不保存它。</div>
+  <label for="control">控制服务器</label>
+  <input class="field" id="control" type="url" autocapitalize="off" spellcheck="false" placeholder="不填就用 Tailscale 官方的">
+  <div class="hint">自己搭了 Headscale 才需要填，写成 https://域名:端口。</div>
+  <label for="device">这台设备的名字</label>
+  <input class="field" id="device" autocapitalize="off" spellcheck="false">
+  <div class="error" id="setup-error" hidden></div>
+  <button class="main" id="connect">连接</button>
+  <div class="foot"><button class="quiet" id="web-login" hidden>打开网页登录</button><button class="quiet" id="setup-back" hidden>返回</button></div>
+</main>
+
+<main id="home" hidden>
+  <header><h1>Hub UI</h1><button class="status" id="status"><span class="dot" id="dot"></span><span id="status-text"></span></button></header>
+  <input class="field" id="search" type="text" inputmode="url" enterkeyhint="go" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="搜索，或输入网址" aria-label="搜索，或输入网址">
+  <div class="tabs" id="tabs" hidden></div>
+  <div class="notice" id="notice" hidden></div>
+  <div class="notice update" id="update" hidden><span id="update-text"></span><button id="update-go">更新</button></div>
+  <div id="results"></div>
+  <div class="foot">
+    <button class="quiet" id="scan">重新扫描</button>
+    <button class="quiet" id="settings">设置</button>
+  </div>
+</main>
+
+<main id="options" hidden>
+  <header><h1>设置</h1></header>
+  <div class="list" id="info"></div>
+  <label for="start">打开 App 就进</label>
+  <select class="field" id="start"></select>
+  <div class="hint">也可以在首页长按一个网页来设。</div>
+  <label for="ui">Hub UI 地址</label>
+  <input class="field" id="ui" type="url" autocapitalize="off" spellcheck="false" placeholder="http://my-mac:4320">
+  <div class="hint">电脑在 tailnet 里的名字或 IP，加上端口。</div>
+  <label for="hub">网页列表地址（可以不填）</label>
+  <input class="field" id="hub" type="url" autocapitalize="off" spellcheck="false">
+  <div class="hint">如果你有一个提供网页列表的服务，首页会列出它给的网页。</div>
+  <button class="main" id="options-done">完成</button>
+  <div class="foot"><button class="quiet" id="check">检查更新</button><button class="quiet" id="relogin">换密钥重新登录</button><button class="quiet" id="forget">退出登录</button></div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var status = {}, hub = null, hubAt = 0, hubError = '', loading = false, view = '', connecting = 0, forgetArmed = 0;
+  try { var saved = JSON.parse(localStorage.getItem('hub') || 'null'); if (saved) { hub = saved.data; hubAt = saved.at; } } catch (e) { /* 没有缓存 */ }
+
+  function el(tag, props, children) {
+    var node = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (key) {
+      if (key === 'text') { node.textContent = props.text; } else if (key === 'class') { node.className = props.class; } else if (key === 'onclick') { node.onclick = props.onclick; } else { node.setAttribute(key, props[key]); }
+    });
+    (children || []).forEach(function (child) { if (child) { node.appendChild(child); } });
+    return node;
+  }
+
+  function show(name) {
+    if (view === name) { return; }
+    view = name;
+    ['setup', 'home', 'options'].forEach(function (id) { $(id).hidden = id !== name; });
+    window.scrollTo(0, 0);
+  }
+
+  // ---------- 状态 ----------
+  function sync() {
+    status = JSON.parse(Native.status());
+    var running = status.state === 'running';
+    if (running) { connecting = 0; $('key').value = ''; }
+    if (view === 'options') { drawInfo(); }
+    drawUpdate();
+    if (!status.registered) { openSetup(false); } else if (view === '' || (view === 'setup' && running)) { show('home'); }
+    // 以前登录过，但服务器不认了（密钥过期、设备被删）
+    if (status.registered && status.state === 'login' && view === 'home') { openSetup(true); }
+    if (view === 'setup') { drawSetup(); }
+    if (view === 'home') { drawHome(); }
+    if (running && view === 'home' && Date.now() - hubAt > 15000) { loadHub(); }
+  }
+  window.onNative = sync;
+
+  function drawStatus() {
+    var texts = { running: status.ip || '已连接', starting: '正在连接', login: '需要重新登录', approval: '等待服务器批准', stopped: '已断开', off: '未连接' };
+    $('status-text').textContent = status.offline ? '手机没有网络' : texts[status.state] || status.state;
+    $('dot').className = 'dot ' + (status.offline ? 'bad' : status.state === 'running' ? 'on' : status.state === 'starting' ? 'wait' : 'bad');
+  }
+
+  // ---------- 登录 ----------
+  function openSetup(again) {
+    if (view === 'setup') { return; }
+    $('control').value = status.control;
+    $('device').value = status.device;
+    $('setup-title').textContent = again ? '需要重新登录' : '连接你的 tailnet';
+    $('setup-back').hidden = !again;
+    show('setup');
+  }
+
+  function drawSetup() {
+    var busy = connecting && !status.authURL && Date.now() - connecting < 40000 && !status.error && status.state !== 'stopped';
+    $('connect').disabled = Boolean(busy);
+    $('connect').textContent = busy ? (status.state === 'approval' ? '等待服务器批准…' : '正在连接…') : '连接';
+    $('web-login').hidden = !status.authURL;
+    if (status.authURL) { $('web-login').className = 'main'; $('connect').textContent = '重新连接'; }
+    $('connect').className = status.authURL ? 'quiet' : 'main';
+    var error = status.authURL ? '' : connecting && status.error ? (/auth ?key|invalid key|not found|expired|used/i.test(status.error) ? '密钥不对，或者已经过期、用过了。' : '连不上：' + status.error) : connecting && !busy ? '40 秒还没连上，检查一下控制服务器地址和网络。' : '';
+    $('setup-error').hidden = !error;
+    $('setup-error').textContent = error;
+  }
+
+  $('connect').onclick = function () {
+    var control = $('control').value.trim().replace(/\/+$/, ''), device = $('device').value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '');
+    if (control && !/^https?:\/\/[^\s\/]+$/.test(control)) { $('setup-error').hidden = false; $('setup-error').textContent = '控制服务器要写成 https://域名:端口'; return; }
+    connecting = Date.now();
+    status.error = '';
+    status.state = 'starting';
+    Native.connect(control, $('key').value.trim(), device || status.device);
+    document.activeElement.blur();
+    drawSetup();
+    setTimeout(function () { if (view === 'setup') { sync(); } }, 40500);
+  };
+  $('web-login').onclick = function () { Native.openExternal(status.authURL); };
+  $('setup-back').onclick = function () { connecting = 0; show('home'); drawHome(); };
+
+  // ---------- Hub ----------
+  function loadHub() {
+    if (loading || !status.hub) { return; }
+    loading = true;
+    fetch('/hub/state').then(function (res) {
+      if (!res.ok) { return res.text().then(function (text) { throw new Error(res.status === 502 ? '连不上 Hub' : 'Hub 返回 ' + res.status + ' ' + text.slice(0, 80)); }); }
+      return res.json();
+    }).then(function (data) {
+      hub = { pins: data.pins || [], nodes: (data.nodes || []).map(function (node) { return { label: node.label, online: node.online, ports: (node.ports || []).filter(function (port) { return port.kind === 'web' && !port.hidden && tailnetUrl(port); }) }; }) };
+      hubAt = Date.now();
+      hubError = '';
+      try { localStorage.setItem('hub', JSON.stringify({ at: hubAt, data: hub })); } catch (e) { /* 存不下就算了 */ }
+    }).catch(function (error) { hubError = error.message || '连不上 Hub'; }).then(function () {
+      loading = false;
+      if (view === 'home') { drawHome(); }
+    });
+  }
+
+  // 手机上能打开的地址：tailnet 的，或者自己填的（不是本机）。局域网和 localhost 的不算
+  function tailnetUrl(item) {
+    var found = (item.urls || []).filter(function (url) { return url.kind === 'tailnet' || (url.kind === 'custom' && !/^https?:\/\/(localhost|127\.|\[::1\])/i.test(url.url)); })[0];
+    return found && /^https?:\/\//i.test(found.url) ? found.url : null;
+  }
+
+  function ago(at) {
+    var minutes = Math.round((Date.now() - at) / 60000);
+    return minutes < 1 ? '刚刚' : minutes < 60 ? minutes + ' 分钟前' : minutes < 1440 ? Math.round(minutes / 60) + ' 小时前' : Math.round(minutes / 1440) + ' 天前';
+  }
+
+  function icon(hash, title) {
+    var box = el('span', { class: 'icon', 'aria-hidden': 'true', text: (title.trim()[0] || '·').toUpperCase() });
+    if (hash && /^[a-z0-9.]+$/i.test(hash)) {
+      var img = el('img', { alt: '', loading: 'lazy' });
+      img.onload = function () { box.textContent = ''; box.appendChild(img); };
+      img.src = '/hub/icons/' + hash;
+      img.loading = 'eager';
+    }
+    return box;
+  }
+
+  function address(text) {
+    if (/^https?:\/\/\S+$/i.test(text)) { return text; }
+    if (/^[^\s\/]+(:\d+)(\/\S*)?$/.test(text) || /^[^\s\/]+\.[^\s\/.]+(\/\S*)?$/.test(text)) { return 'http://' + text; }
+    return null;
+  }
+
+  // ---------- 打开 App 就进的网页 ----------
+  function isStart(url) { return Boolean(status.start) && status.start === url; }
+  // 点一下打开，长按设成（或取消）默认打开的网页
+  function pressable(node, url, title) {
+    var timer = null, held = false, x = 0, y = 0;
+    function stop() { clearTimeout(timer); timer = null; }
+    node.addEventListener('pointerdown', function (event) {
+      held = false; x = event.clientX; y = event.clientY;
+      stop();
+      timer = setTimeout(function () { held = true; setStart(isStart(url) ? '' : url, title); }, 550);
+    });
+    node.addEventListener('pointermove', function (event) { if (Math.hypot(event.clientX - x, event.clientY - y) > 10) { stop(); } });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (type) { node.addEventListener(type, stop); });
+    node.addEventListener('contextmenu', function (event) { event.preventDefault(); });
+    node.onclick = function () { if (!held) { open(url); } held = false; };
+    if (isStart(url)) { node.appendChild(el('span', { class: 'star', text: '★', 'aria-label': '打开 App 就进它' })); }
+    return node;
+  }
+  function setStart(url, title) { Native.setStart(url, title); status.start = url; status.startTitle = title; setTimeout(sync, 80); }
+
+  function drawUpdate() {
+    var update = status.update || {};
+    var show = update.state === 'ready' && !update.quiet || update.state === 'installing';
+    $('update').hidden = !show;
+    $('update-go').hidden = update.state === 'installing';
+    $('update-text').textContent = update.state === 'installing' ? '正在更新，App 会自己关掉，再打开就是新版' : 'Hub UI ' + update.version + ' 已经下好' + (update.error ? '（上次没装上：' + update.error + '）' : '');
+    var texts = { none: '电脑上没有安装包', checking: '正在检查…', downloading: '正在下载 ' + update.version + '…', ready: update.quiet ? update.version + ' 下好了，离开 App 时自动装' : '装上 ' + update.version, installing: '正在更新…', latest: '已经是最新版', error: '没连上更新服务器，再试一次' };
+    $('check').textContent = texts[update.state] || '检查更新';
+    $('check').hidden = !status.ui;
+  }
+  $('update-go').onclick = function () { Native.installUpdate(); };
+  $('check').onclick = function () { if ((status.update || {}).state === 'ready') { Native.installUpdate(); } else { Native.checkUpdate(); } };
+
+  function drawHome() {
+    drawStatus();
+    $('scan').hidden = !status.hub;
+    var tabs = status.tabs || [];
+    $('tabs').hidden = !tabs.length;
+    $('tabs').replaceChildren.apply($('tabs'), tabs.map(function (tab) {
+      return el('div', { class: 'tab' }, [
+        el('button', { class: 'go', text: tab.title, onclick: function () { Native.switchTab(tab.id); } }),
+        el('button', { class: 'x', text: '×', 'aria-label': '关闭 ' + tab.title, onclick: function () { Native.closeTab(tab.id); setTimeout(sync, 60); } }),
+      ]);
+    }));
+
+    var notice = '';
+    if (status.hub && status.state === 'running' && hubError) { notice = hubError + (hub ? '，下面是' + ago(hubAt) + '的列表。' : '。可以在上面直接输入网址，或者在设置里改网页列表地址。'); }
+    else if (status.offline || status.state !== 'running') { notice = (status.state === 'starting' && status.error ? '还没连上：' + status.error + '。' : '') + (hub ? '下面是' + ago(hubAt) + '的列表，连上后会更新。' : ''); }
+    $('notice').hidden = !notice;
+    $('notice').textContent = notice;
+
+    var query = $('search').value.trim(), words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    var match = function () { var text = Array.prototype.join.call(arguments, ' ').toLowerCase(); return words.every(function (word) { return text.indexOf(word) >= 0; }); };
+    var out = [], count = 0, go = address(query);
+    if (go) {
+      out.push(el('div', { class: 'list', style: 'margin-top:14px' }, [el('button', { class: 'row', onclick: function () { open(go); } }, [el('span', { class: 'text' }, [el('span', { class: 'name', text: '打开 ' + go })])])]));
+    }
+    var groups = new Map(), local = [];
+    if (status.ui && match('Hub UI', status.ui)) { groups.set('电脑', [pressable(el('button', { class: 'pin' }, [icon('', 'Hub UI'), el('b', { text: 'Hub UI' })]), status.ui, 'Hub UI')]); count++; }
+    ((hub && hub.pins) || []).forEach(function (pin) {
+      var url = tailnetUrl(pin);
+      if (!url) { local.push(pin.title); return; }
+      if (!match(pin.title, pin.group || '', url)) { return; }
+      var group = pin.group || '常用';
+      if (!groups.has(group)) { groups.set(group, []); }
+      groups.get(group).push(pressable(el('button', { class: 'pin' + (pin.status && pin.status.ok === false ? ' down' : '') }, [icon(pin.icon, pin.title), el('b', { text: pin.title })]), url, pin.title));
+      count++;
+    });
+    groups.forEach(function (pins, group) { out.push(el('h2', { text: group }), el('div', { class: 'grid' }, pins)); });
+    ((hub && hub.nodes) || []).forEach(function (node) {
+      var rows = node.ports.filter(function (port) { return match(port.note, port.title, port.port, node.label); }).map(function (port) {
+        var name = port.note || port.title || '端口 ' + port.port, url = tailnetUrl(port);
+        count++;
+        return pressable(el('button', { class: 'row' }, [icon(port.icon, port.title || name), el('span', { class: 'text' }, [el('span', { class: 'name', text: name }), port.title && port.title !== name ? el('span', { class: 'sub', text: port.title }) : null]), el('span', { class: 'port', text: port.port })]), url, name);
+      });
+      if (rows.length) { out.push(el('h2', { class: 'machine' }, [el('span', { class: 'dot ' + (node.online ? 'on' : 'bad') }), el('span', { text: node.label + (node.online ? '' : '（离线）') })]), el('div', { class: 'list' }, rows)); }
+    });
+    if (query && !count && !go) { out.push(el('div', { class: 'notice', text: '没有找到“' + query + '”。' })); }
+    if (!query && !status.ui) { out.push(el('div', { class: 'notice' }, [el('span', { text: '还没有填 Hub UI 的地址。在“设置”里填上，这里就有入口；也可以在上面直接输入网址。' })])); }
+    if (status.hub && !hub && !hubError) { out.push(el('div', { class: 'notice', text: status.state === 'running' ? '正在读取 Hub…' : '连上后这里会列出所有网页。' })); }
+    if (!query && count && !status.start) { out.push(el('div', { class: 'hint', style: 'margin-top:22px', text: '长按一个网页，可以设成打开 App 就进它。' })); }
+    if (!query && local.length) { out.push(el('div', { class: 'hint', style: 'margin-top:22px', text: local.join('、') + ' 只开放给那台电脑自己，手机上打不开。' })); }
+    $('results').replaceChildren.apply($('results'), out);
+  }
+
+  function open(url) { $('search').value = ''; $('search').blur(); drawHome(); Native.open(url); }
+  $('search').oninput = drawHome;
+  $('search').onkeydown = function (event) {
+    if (event.key !== 'Enter') { return; }
+    var go = address($('search').value.trim()), first = $('results').querySelector('button');
+    if (go) { open(go); } else if (first) { first.click(); }
+  };
+  $('scan').onclick = function () {
+    $('scan').textContent = '正在扫描…';
+    $('scan').disabled = true;
+    fetch('/hub/scan').catch(function () { /* 下面读状态时会报错 */ }).then(function () {
+      setTimeout(loadHub, 2500);
+      setTimeout(function () { loadHub(); $('scan').textContent = '重新扫描'; $('scan').disabled = false; }, 6000);
+    });
+  };
+
+  // ---------- 设置 ----------
+  $('settings').onclick = $('status').onclick = function () { $('hub').value = status.hub; $('ui').value = status.ui; fillStart(); $('forget').textContent = '退出登录'; show('options'); drawInfo(); };
+  $('options-done').onclick = function () {
+    var clean = function (id) { var url = $(id).value.trim().replace(/\/+$/, ''); return url && !/^https?:\/\//i.test(url) ? 'http://' + url : url; };
+    var ui = clean('ui'), url = clean('hub');
+    if (ui !== status.ui) { if (status.start && status.start === status.ui) { setStart(ui, ui ? 'Hub UI' : ''); } Native.setUi(ui); }
+    if (url !== status.hub) { Native.setHub(url); hub = null; hubAt = 0; hubError = ''; localStorage.removeItem('hub'); }
+    show('home');
+    sync();
+  };
+  function fillStart() {
+    var options = [['', '这个首页']];
+    function push(url, title) { if (url && !options.some(function (item) { return item[0] === url; })) { options.push([url, title]); } }
+    ((hub && hub.pins) || []).forEach(function (pin) { push(tailnetUrl(pin), pin.title); });
+    ((hub && hub.nodes) || []).forEach(function (node) { node.ports.forEach(function (port) { push(tailnetUrl(port), (port.note || port.title || '端口 ' + port.port) + ' · ' + node.label); }); });
+    push(status.ui, 'Hub UI');
+    push(status.start, status.startTitle || status.start);
+    $('start').replaceChildren.apply($('start'), options.map(function (item) { return el('option', { value: item[0], text: item[1] }); }));
+    $('start').value = status.start || '';
+  }
+  $('start').onchange = function () { setStart($('start').value, $('start').selectedOptions[0].textContent.split(' · ')[0]); };
+  function drawInfo() {
+    var rows = [['版本', status.version], ['设备名', status.name || status.device], ['IP', status.ip || '—'], ['控制服务器', status.control || 'Tailscale 官方']];
+    (status.peers || []).slice().sort(function (a, b) { return b.online - a.online || a.name.localeCompare(b.name); }).forEach(function (peer) {
+      rows.push([peer.name, peer.ip + ' · ' + (peer.online ? (peer.direct ? '直连' : '在线') : '离线')]);
+    });
+    $('info').replaceChildren.apply($('info'), rows.map(function (row) { return el('div', { class: 'row' }, [el('span', { class: 'text', text: row[0] }), el('span', { class: 'port', text: row[1] })]); }));
+  }
+  $('relogin').onclick = function () { view = 'options'; openSetup(true); };
+  $('forget').onclick = function () {
+    if (Date.now() - forgetArmed > 4000) { forgetArmed = Date.now(); $('forget').textContent = '再点一次确认退出'; return; }
+    connecting = 0;
+    Native.forget();
+  };
+
+  sync();
+})();
+</script>
+</body>
+</html>
